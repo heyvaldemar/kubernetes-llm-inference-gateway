@@ -294,7 +294,8 @@ jobs:
         run: ./tests/e2e.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: What an output token costs, on each route
-        if: always() && steps.start.outputs.at != ''
+        # Only once a card was reserved: with none, there is nothing to price.
+        if: always() && steps.start.outputs.at != '' && steps.reserve.outputs.gpu_type != ''
         env:
           RESULTS: ${{ runner.temp }}/results
           PRICES: ${{ needs.preflight.outputs.prices }}

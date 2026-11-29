@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Each request kept, now on a GPU**: the scheduled run 45018569314 of 2026-11-22, on an NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone, was the first GPU run with 1.4.0's per-request records. Each load wrote 192 lines and the four pods' `replica_counters`, and the percentiles, hit rates and output tokens computed from them equal the summaries'.
 - **No weekly GPU result since 2026-11-29**: after three scheduled passes in a row (2026-11-08 to 2026-11-22), the scheduled run 46261171862 found no GPU in any zone and made nothing, so the README, `AGENTS.md` and ADR 5 drop "weekly" until two scheduled runs in a row pass again.
 
+### Fixed
+
+- **A GPU run that finds no GPU no longer fails a second time pricing tokens**: `gpu.yml` skips the step that prices an output token when no card was reserved. On 2026-11-29 the scheduled run 46261171862 found no GPU and that step then stopped on the empty card name (`GPU_TYPE: parameter null or not set`). Proved as far as the lint job goes; the path it changes runs only on a Sunday that finds no GPU.
+
 ### Security
 
 - **A run by hand never replaces a signature a release already carries.** `.github/workflows/release-assets.yml`, started by hand, now refuses a release that already has its signature, or one it cannot read. Replacing the files would have made the signature name `main` instead of the tag, and a check pinned to the tag's identity would then refuse the release. To replace them on purpose, delete the three files first.
