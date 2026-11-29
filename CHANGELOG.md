@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Each request kept, now on a GPU**: the scheduled run 45018569314 of 2026-11-22, on an NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone, was the first GPU run with 1.4.0's per-request records. Each load wrote 192 lines and the four pods' `replica_counters`, and the percentiles, hit rates and output tokens computed from them equal the summaries'.
-- **The weekly GPU result names 43708005487 and 45018569314**, the last two scheduled passes, both on the A10G, in the README, `AGENTS.md` and ADR 5; three scheduled runs in a row have passed.
+- **No weekly GPU result since 2026-11-29**: after three scheduled passes in a row (2026-11-08 to 2026-11-22), the scheduled run 46261171862 found no GPU in any zone and made nothing, so the README, `AGENTS.md` and ADR 5 drop "weekly" until two scheduled runs in a row pass again.
 
 ### Security
 

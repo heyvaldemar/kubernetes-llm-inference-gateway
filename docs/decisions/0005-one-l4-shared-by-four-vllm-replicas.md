@@ -164,6 +164,14 @@ No zone had an L4 for the second Sunday running. In the A10G's two scheduled run
 
 Decision: "weekly" holds. Three scheduled runs in a row have passed, and the claim now names the last two, 43708005487 on 2026-11-15 and 45018569314 on 2026-11-22, both on an NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone. 45018569314 is saved under `tests/fixtures/gpu/` with its per-request lines, its `results-gpu` artifact unchanged, so `tests/gpu-judge.sh` replays seven runs.
 
+## 2026-11-29: the fifth scheduled run found no GPU
+
+The fifth scheduled run, [46261171862](https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/46261171862), started at 12:13 UTC. From 12:15 to 12:24 it went round the five zones four times and began a fifth, asking for a g6.xlarge and then a g5.xlarge in each, and EC2 filled neither anywhere: **no GPU in any zone**. At the end of its 10 minutes it stopped, as it is built to, having made nothing. The 82 reservations EC2 took and could not fill cost nothing, the run cost about $0.00, and the residue check found nothing of it and nothing of any earlier run. The step that prices an output token ran after the failed reservation and stopped on the empty card name (`GPU_TYPE: parameter null or not set`); it had nothing to price, and its error adds nothing to the first.
+
+No L4 was found on 2026-11-15, 2026-11-22 or 2026-11-29, and on 2026-11-29 no A10G either.
+
+Decision: by the rule of 2026-11-08, "weekly" is not claimed from 2026-11-29. The three passes before it, 42472122098, 43708005487 and 45018569314, stand as they were measured, each with its card. The claim returns after two scheduled runs in a row pass.
+
 ## How to explain this to a customer
 
-The router's claim is that sending a conversation back to the server that already holds it costs less than spreading conversations evenly. On a laptop that is a ratio from a simulator. Here the same test runs on a real GPU with a real model each week, and each answer has a price: what a million generated tokens cost on each route, at AWS's on-demand price, on a GPU four servers share, as a small deployment would share one.
+The router's claim is that sending a conversation back to the server that already holds it costs less than spreading conversations evenly. On a laptop that is a ratio from a simulator. Here the same test is scheduled on a real GPU with a real model each week, when AWS has one to give, and each answer has a price: what a million generated tokens cost on each route, at AWS's on-demand price, on a GPU four servers share, as a small deployment would share one.
