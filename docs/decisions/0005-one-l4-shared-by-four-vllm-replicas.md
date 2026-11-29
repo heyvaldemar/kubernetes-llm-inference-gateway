@@ -170,6 +170,8 @@ The fifth scheduled run, [46261171862](https://github.com/heyvaldemar/kubernetes
 
 No L4 was found on 2026-11-15, 2026-11-22 or 2026-11-29, and on 2026-11-29 no A10G either.
 
+An NVIDIA T4 (g4dn.xlarge) as a third card was considered on 2026-11-29 and rejected: four replicas of Qwen2.5-1.5B in fp16 (the T4 has no bf16) leave next to no KV cache in its 15 GiB, about 2.9 GiB of weights and the CUDA context per replica out of 3.8, and three replicas would be a different experiment from the one the claim counts.
+
 Decision: by the rule of 2026-11-08, "weekly" is not claimed from 2026-11-29. The three passes before it, 42472122098, 43708005487 and 45018569314, stand as they were measured, each with its card. The claim returns after two scheduled runs in a row pass.
 
 ## How to explain this to a customer
