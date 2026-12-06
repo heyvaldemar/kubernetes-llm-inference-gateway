@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The health filter runs on a release**: llm-d v1.1.0 (2026-12-04) is the first release with the `endpoint-health-filter`, so the failure scenarios run its EPP (`EPP_HEALTH_FILTER_IMAGE` in `images.lock`, `deploy/router-health-filter.yaml`) where they ran llm-d's main build of 2026-10-30, on the same chart. The filter is still Alpha in v1.1.0, so `allow-experimental-plugins` stays. The comparison and the GPU run keep v1.0.0.
 - **Each request kept, now on a GPU**: the scheduled run 45018569314 of 2026-11-22, on an NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone, was the first GPU run with 1.4.0's per-request records. Each load wrote 192 lines and the four pods' `replica_counters`, and the percentiles, hit rates and output tokens computed from them equal the summaries'.
 - **No weekly GPU result since 2026-11-29**: after three scheduled passes in a row (2026-11-08 to 2026-11-22), the scheduled run 46261171862 found no GPU in any zone and made nothing, so the README, `AGENTS.md` and ADR 5 drop "weekly" until two scheduled runs in a row pass again.
 

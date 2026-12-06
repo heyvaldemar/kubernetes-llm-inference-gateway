@@ -60,7 +60,7 @@ The README, the decision records, the CHANGELOG and the release notes carry numb
 
 ## Pins
 
-- **`images.lock`**: every image by digest (the simulator, the EPP v1.0.0, the EPP main build for the health filter, Envoy, vLLM, NVIDIA's device plugin, the Python the load Jobs run), the router chart and its version, the Gateway API Inference Extension version, and kind and helm by version and sha256 (linux amd64).
+- **`images.lock`**: every image by digest (the simulator, the EPP v1.0.0, the EPP v1.1.0 for the health filter, Envoy, vLLM, NVIDIA's device plugin, the Python the load Jobs run), the router chart and its version, the Gateway API Inference Extension version, and kind and helm by version and sha256 (linux amd64).
 - **Copies of those digests**: `cluster/kind.yaml` (the kind node), `deploy/model-server.yaml`, `deploy/router-values.yaml` (Envoy and the EPP), `deploy/router-health-filter.yaml`, `deploy/sick-replica.yaml`, `deploy/gpu/model-server.yaml`, `deploy/gpu/device-plugin.yaml`, and the Envoy and kind node rows of `tests/plants.tsv`. Move every copy in one commit. The kind run catches a copy that differs from `images.lock` for any pod it runs; the GPU manifests' copies are exercised only by a GPU run.
 - **The InferencePool CRD**: `scripts/up.sh` applies the Gateway API Inference Extension's `v1-manifests.yaml` from its release URL at `GAIE_VERSION`, by version, with no checksum.
 - **The kind node**: by digest in `cluster/kind.yaml`, kind v0.33.0's default node for Kubernetes v1.37.0, with the same value as `KIND_NODE_IMAGE` in `images.lock`; `scripts/up.sh` refuses a `cluster/kind.yaml` that names another. The images kind's own pods run are inside it and listed in `images.lock` as those pods name them, by tag. A kind bump moves the binary's version and sha256, the node image in both files, and that list, in one commit; the e2e run lists any image the new node brings that `images.lock` does not name.
@@ -69,7 +69,7 @@ The README, the decision records, the CHANGELOG and the release notes carry numb
 - **Actions** by commit SHA, moved by one grouped Dependabot pull request a week (`.github/dependabot.yml`). `dependabot-automerge.yml` merges it only after its E2E run is green, then dispatches E2E on main.
 - **Not pinned**: kubectl, ShellCheck, python3 and coreutils come from the runner image. On ubuntu-26.04 coreutils are uutils 0.10.0, with GNU's beside them as `gnu`-prefixed commands; `timeout` is uutils' (ADR 5, 2026-11-11).
 
-No script here watches for newer releases; a bump is by hand, with the new digest read from the publisher. When an llm-d release carries the `endpoint-health-filter`, that release replaces the main build in `images.lock` and `deploy/router-health-filter.yaml`, and the experimental flag goes (ADR 4).
+No script here watches for newer releases; a bump is by hand, with the new digest read from the publisher. The `endpoint-health-filter` runs on llm-d v1.1.0's EPP, the first release that carries it, on the chart the comparison runs; the filter is still Alpha there, so `allow-experimental-plugins` stays (ADR 4, 2026-12-06).
 
 ## Proving a risky change
 
@@ -113,4 +113,4 @@ Plain and specific. No em dashes, no marketing words, no claim the evidence does
 - Give coreutils' `timeout` a signal (`-s`) or a kill after one (`-k`) in a workflow or a script. On ubuntu-26.04 it sends the SIGKILL a fraction of a second after the signal, whatever `-k` says (run 43073469566). `scripts/interrupt-after.py` interrupts, waits, then kills; `tests/interrupt-after.sh` fails on such a call.
 - Put an A10G's number in a row with an L4's, or call a fallback run an L4 run.
 - Claim a weekly GPU result unless the last two scheduled runs passed, or claim it without naming those runs and their cards.
-- Run the comparison's router on llm-d's main build. The comparison measures the router as released; the main build and its health filter belong to `tests/failure-modes.sh` alone.
+- Run the comparison's router with the `endpoint-health-filter`, or move it to another release on its own. The comparison and the GPU run measure the router at the version `images.lock` names for it; the filter belongs to `tests/failure-modes.sh` alone.

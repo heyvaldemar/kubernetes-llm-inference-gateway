@@ -2,14 +2,14 @@
 # llm-d's endpoint-health-filter first in its profile. After 5 consecutive 502
 # or 503 responses from a replica it ejects that replica for 30 s, longer each
 # time, up to 5 m (llm-d/llm-d-router#3326, merged in #3328 on 2026-10-23).
-# No release carries it yet (v1.0.0 is from 2026-10-16), so this runs llm-d's
-# main build, pinned by digest, and the filter is Alpha, so the EPP needs
-# allow-experimental-plugins. Only tests/failure-modes.sh uses it; when a
-# release carries the filter, this moves to that release and loses the flag.
+# llm-d v1.1.0 (2026-12-04) is the first release that carries it: this runs
+# v1.1.0's EPP, pinned by digest, on the chart the comparison runs. The filter
+# is still Alpha in v1.1.0 (its runner registers it as StabilityAlpha), so the
+# EPP needs allow-experimental-plugins. Only tests/failure-modes.sh uses it.
 router:
   epp:
     image:
-      tag: main@sha256:7d22d0013c05584fa723284c63b5c67d285d2168861d3093d57e12a682defa29
+      tag: v1.1.0@sha256:66cac0fba6de24a582e3cc8b1bd5d4b803da8dbfcb78aec08fb1192faff60940
     flags:
       allow-experimental-plugins: true
     pluginsCustomConfig:

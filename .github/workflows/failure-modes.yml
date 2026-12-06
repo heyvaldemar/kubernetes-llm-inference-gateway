@@ -8,8 +8,8 @@ name: Failure modes
 # schedule each of its checks is also shown the break it exists for
 # (tests/failure-plants.tsv). Every week, and on a push that changes it, so a
 # router release that changes how it treats a failing replica shows up. Twice:
-# the router as released, and llm-d's main build with the endpoint-health-filter
-# no release carries yet (deploy/router-health-filter.yaml).
+# the router as the comparison runs it, and llm-d v1.1.0's EPP with the
+# endpoint-health-filter first (deploy/router-health-filter.yaml).
 on:
   push:
     branches: [main]
