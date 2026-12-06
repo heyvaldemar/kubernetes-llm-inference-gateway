@@ -174,6 +174,14 @@ An NVIDIA T4 (g4dn.xlarge) as a third card was considered on 2026-11-29 and reje
 
 Decision: by the rule of 2026-11-08, "weekly" is not claimed from 2026-11-29. The three passes before it, 42472122098, 43708005487 and 45018569314, stand as they were measured, each with its card. The claim returns after two scheduled runs in a row pass.
 
+## 2026-12-06: the sixth scheduled run found no GPU either
+
+The sixth scheduled run, [47648195246](https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/47648195246), started at 12:15 UTC. From 12:16 to 12:24 it went round the five zones four times, asking for a g6.xlarge and then a g5.xlarge in each, and EC2 filled neither anywhere: **no GPU in any zone**. At the end of its 10 minutes it stopped having made nothing. The 80 reservations EC2 took and could not fill cost nothing, the run cost about $0.00, and the residue check found nothing of it and nothing of any earlier run. The step that prices an output token was skipped, as `gpu.yml` has done since 2026-11-29 when no card was reserved, so the reservation is the run's only failure.
+
+No L4 was found on any of the four Sundays from 2026-11-15 to 2026-12-06, and no A10G on the last two. The schedule names 03:23 UTC, and GitHub started the six scheduled runs between 10:36 and 12:15 UTC; the two that found nothing are the two that started after 12:00.
+
+Decision: "weekly" stays unclaimed, and the count starts again. The T4 stays rejected for the reasons of 2026-11-29. The claim returns after two scheduled runs in a row pass, the earliest of them on 2026-12-13.
+
 ## How to explain this to a customer
 
 The router's claim is that sending a conversation back to the server that already holds it costs less than spreading conversations evenly. On a laptop that is a ratio from a simulator. Here the same test is scheduled on a real GPU with a real model each week, when AWS has one to give, and each answer has a price: what a million generated tokens cost on each route, at AWS's on-demand price, on a GPU four servers share, as a small deployment would share one.
