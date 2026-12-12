@@ -1,0 +1,57 @@
+{
+  "repository": "heyvaldemar/kubernetes-llm-inference-gateway",
+  "workflow": "e2e.yml",
+  "written_at": "2026-12-12T00:26:05Z",
+  "window_days": 30,
+  "days_with_runs": 28,
+  "green_days": 28,
+  "streak_days": 28,
+  "runs": 42,
+  "runs_passed": 42,
+  "latest": {
+    "conclusion": "success",
+    "at": "2026-12-11T21:17:58Z",
+    "url": "https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/48877741723",
+    "commit": "758d547",
+    "checks_passed": 8,
+    "checks_failed": 0,
+    "checks": [
+      {
+        "state": "PASS",
+        "name": "every image running in every namespace is named in images.lock"
+      },
+      {
+        "state": "PASS",
+        "name": "round 1: every request answered, 192 through round-robin, 192 through the router"
+      },
+      {
+        "state": "PASS",
+        "name": "round 1: TTFT after the first turn, median: round-robin 318 ms, router 93 ms (0.29x); prefix cache hits: round-robin 39%, router 79%"
+      },
+      {
+        "state": "PASS",
+        "name": "round 1: the router's hit rate is +40% over round-robin's"
+      },
+      {
+        "state": "PASS",
+        "name": "round 2: every request answered, 192 through round-robin, 192 through the router"
+      },
+      {
+        "state": "PASS",
+        "name": "round 2: TTFT after the first turn, median: round-robin 258 ms, router 95 ms (0.37x); prefix cache hits: round-robin 41%, router 79%"
+      },
+      {
+        "state": "PASS",
+        "name": "round 2: the router's hit rate is +38% over round-robin's"
+      },
+      {
+        "state": "PASS",
+        "name": "every check shown the break it exists for (tests/plants.tsv): 8 plants: 8 caught, 0 missed, 0 stale"
+      }
+    ],
+    "measured": [
+      "router TTFT after the first turn: 0.29\u20130.37x round-robin's (median, 93\u201395 ms against 258\u2013318 ms)",
+      "prefix cache hits: router 79%, round-robin 39\u201341%"
+    ]
+  }
+}
