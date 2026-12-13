@@ -1,0 +1,35 @@
+{
+ "card": "NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone",
+ "gpu_usd_per_hour": 1.006,
+ "cluster_usd_per_hour": 1.2068,
+ "routes": {
+  "roundrobin": {
+   "runs": 2,
+   "requests": 384,
+   "output_tokens": 9144,
+   "prompt_tokens": 446891,
+   "wall_s": 40.29,
+   "output_tokens_per_s": 227.0,
+   "usd_per_million_output_tokens_gpu": 1.231,
+   "usd_per_million_output_tokens_cluster": 1.477,
+   "cache_hit_rate": [
+    0.425,
+    0.441
+   ]
+  },
+  "router": {
+   "runs": 2,
+   "requests": 384,
+   "output_tokens": 9152,
+   "prompt_tokens": 444458,
+   "wall_s": 27.09,
+   "output_tokens_per_s": 337.8,
+   "usd_per_million_output_tokens_gpu": 0.827,
+   "usd_per_million_output_tokens_cluster": 0.992,
+   "cache_hit_rate": [
+    0.811,
+    0.812
+   ]
+  }
+ }
+}

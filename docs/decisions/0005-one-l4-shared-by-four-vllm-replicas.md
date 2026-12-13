@@ -182,6 +182,21 @@ No L4 was found on any of the four Sundays from 2026-11-15 to 2026-12-06, and no
 
 Decision: "weekly" stays unclaimed, and the count starts again. The T4 stays rejected for the reasons of 2026-11-29. The claim returns after two scheduled runs in a row pass, the earliest of them on 2026-12-13.
 
+## 2026-12-13: the seventh scheduled run passed, the first of a new count
+
+The seventh scheduled run, [49144412100](https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/49144412100), started at 18:04 UTC, its cron time 03:23, later than any of the six before it (10:36 to 12:15 UTC). In the first round it found no g6.xlarge in us-east-1a, 1b, 1c, 1d or 1f, and reserved a g5.xlarge in us-east-1a, the first zone it asked: **NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone**. The four replicas held 17,495 of its 23,028 MiB, on driver 580.196.11, where the run of 2026-11-22 had 580.178.04. It passed every check:
+
+| Round | 90th percentile after the first turn, round-robin and router | Median after the first turn | Hits, round-robin and router |
+|---|---|---|---|
+| 1 | 606 and 151 ms, 0.25 | 297 and 140 ms, 0.47 | 42% and 81% |
+| 2 | 715 and 160 ms, 0.22 | 302 and 134 ms, 0.44 | 44% and 81% |
+
+A million output tokens cost $0.83 through the router against $1.23 through round-robin on the g5.xlarge alone, $0.99 against $1.48 with the CPU node and the control plane. The run cost about $0.78, $0.67 of it the reservation for 0.67 h, and 10 reservations EC2 took and could not fill cost nothing. The residue check found nothing of it and nothing of any earlier run; the tagging API still listed 17 resources that the direct checks found gone. The apply took 12 minutes under `scripts/interrupt-after.py 30m 3m`, so nothing was interrupted. Each load's `.jsonl` holds 192 lines, 32 sessions of six turns, every one answered with status 200. The hit rates and the output and prompt tokens computed from the counters equal the summaries'; the percentiles computed from the lines are within 0.1 ms of the summaries', the precision a line is written at, where the summary works from the unrounded times.
+
+It started later than any scheduled run before it and still found a card in its first round, so the late start noted on 2026-12-06 does not by itself explain the two Sundays without one. No zone had an L4 for the fifth Sunday running. In the A10G's three scheduled passes the router's median sat at 0.44 to 0.56 of round-robin's and its 90th percentile at 0.22 to 0.31.
+
+Decision: "weekly" stays unclaimed. 49144412100 is the first scheduled pass of the new count; the claim returns if the scheduled run of 2026-12-20 passes too, and will then name both runs with their cards. 49144412100 is saved under `tests/fixtures/gpu/` with its per-request lines, its `results-gpu` artifact unchanged, so `tests/gpu-judge.sh` replays eight runs.
+
 ## How to explain this to a customer
 
 The router's claim is that sending a conversation back to the server that already holds it costs less than spreading conversations evenly. On a laptop that is a ratio from a simulator. Here the same test is scheduled on a real GPU with a real model each week, when AWS has one to give, and each answer has a price: what a million generated tokens cost on each route, at AWS's on-demand price, on a GPU four servers share, as a small deployment would share one.
