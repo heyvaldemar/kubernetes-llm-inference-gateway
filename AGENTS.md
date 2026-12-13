@@ -84,15 +84,15 @@ That runs the lint job (ShellCheck, the GPU card and threshold checks with their
 
 `failure-modes.yml` runs on kind at no cost, in two jobs: the released router with its plants, about 20 minutes, and the health-filter build, about 5. Pushes and pull requests that touch its paths start it, and those paths include all of `scripts/` and `images.lock`. Dispatch it on a branch only to prove a change to the scenarios or to what they run.
 
-The GPU run cannot be proved on a branch: its jobs run only on main. A change to `deploy/gpu/`, `eks/`, `scripts/eks.sh`, `gpu.yml` or the shared files above is proved as far as the lint and Terraform jobs go, then waits for Sunday's run or the maintainer's. Say that in the commit and the CHANGELOG: not yet run on a GPU.
+The GPU run cannot be proved on a branch: its jobs run only on main. A change to `deploy/gpu/`, `eks/`, `scripts/eks.sh`, `gpu.yml` or the shared files above is proved as far as the lint and Terraform jobs go, then waits for Sunday's run or one started by hand. Say that in the commit and the CHANGELOG: not yet run on a GPU.
 
 ## The GPU run costs money
 
-`gpu.yml` bills the AWS validation account that aws-eks-reference-platform set up, through GitHub's OIDC token and the `aws-validation` environment; no credential is stored here. It runs only on Sunday's schedule while the repository variable `AWS_VALIDATION_ENABLED` is true, or when the maintainer dispatches it on main with `SPEND`. The maintainer approved it weekly on 2026-10-28, about $20 a month together with the flagship's AKS leg. The account's GPU quota is shared with the flagship's Thursday run; aws-eks-reference-platform runs on Wednesday.
+`gpu.yml` bills the AWS validation account that aws-eks-reference-platform set up, through GitHub's OIDC token and the `aws-validation` environment; no credential is stored here. It runs only on Sunday's schedule while the repository variable `AWS_VALIDATION_ENABLED` is true, or when it is dispatched on main with `SPEND`, by the maintainer or, on his approval, by the agent that coordinates his portfolio (2026-12-13). The maintainer approved it weekly on 2026-10-28, about $20 a month together with the flagship's AKS leg. The account's GPU quota is shared with the flagship's Thursday run; aws-eks-reference-platform runs on Wednesday.
 
 A run by hand may serve the model on `VLLM_CANDIDATE_IMAGE` (the `vllm` input, `candidate`): the vllm container only, the weights still fetched by the pin, `scripts/vllm-candidate.py`. Its numbers name the vLLM they ran on and are never the weekly comparison's. Every run writes each replica's KV cache in tokens to `kv-cache.json` (`scripts/eks.sh kv`), a step that cannot fail the run.
 
-An agent does not start it, with `SPEND` or without (the free preflight still assumes the creation role in the account), does not change the repository's variables or environments, and does not run `scripts/eks.sh`, `terraform apply` or the AWS CLI against the account from anywhere. If a run left something behind, the next run's sweep and residue check are the cleanup; tell the maintainer, do not clean by hand.
+A run by hand with `SPEND` is started only by that coordinating agent, on the maintainer's approval, within `max_usd` and the account's budgets, and not before that day's scheduled run. Any other agent does not start it, with `SPEND` or without (the free preflight still assumes the creation role in the account). No agent changes the repository's variables or environments, or runs `scripts/eks.sh`, `terraform apply` or the AWS CLI against the account from anywhere. If a run left something behind, the next run's sweep and residue check are the cleanup; tell the maintainer, do not clean by hand.
 
 ## Releases
 
@@ -112,7 +112,7 @@ Plain and specific. No em dashes, no marketing words, no claim the evidence does
 - Edit the `status` branch by hand.
 - Print a secret or a credential, or pass one as a command-line argument. This repository stores none: AWS is reached through OIDC, and `status.yml` hands its token to git through git's environment, not its command line.
 - Make cloud resources outside the existing workflows: no AWS CLI, Terraform or eksctl against any account, and no other cloud, to test a change. kind is where a change is tried.
-- Start `gpu.yml`, or change what lets it run.
+- Start `gpu.yml`, unless you are the coordinating agent with the maintainer's approval for that run, or change what lets it run.
 - Give coreutils' `timeout` a signal (`-s`) or a kill after one (`-k`) in a workflow or a script. On ubuntu-26.04 it sends the SIGKILL a fraction of a second after the signal, whatever `-k` says (run 43073469566). `scripts/interrupt-after.py` interrupts, waits, then kills; `tests/interrupt-after.sh` fails on such a call.
 - Put an A10G's number in a row with an L4's, or call a fallback run an L4 run.
 - Claim a weekly GPU result unless the last two scheduled runs passed, or claim it without naming those runs and their cards.
