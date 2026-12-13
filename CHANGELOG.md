@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A vLLM candidate, for one GPU run by hand**: vLLM v0.34.0's x86_64 zstd build as `VLLM_CANDIDATE_IMAGE` in `images.lock`, and `gpu.yml`'s `vllm` input, which puts it in the vllm container of a dispatched run through `scripts/vllm-candidate.py`; the weights container and the schedule keep the v0.32.0 pin. `tests/vllm-candidate.sh` and its four plants run in the lint job. Proved as far as the lint job goes; the maintainer starts the run (ADR 5, 2026-12-13).
+- **Each replica's KV cache, in tokens, from every GPU run**: `scripts/eks.sh kv` reads the size vLLM's log gives and its `cache_config_info` metric (block size, blocks) and the image each replica runs, into `kv-cache.json` in `results-gpu`. `gpu.yml` runs it with `continue-on-error`, so it cannot fail the comparison. Not yet run on a GPU; the first is the next run.
 - **The fourth scheduled pass is a saved run**: `tests/fixtures/gpu/49144412100`, its `results-gpu` artifact unchanged, the four loads' per-request `.jsonl` files included, with an `expect` file, so `tests/gpu-judge.sh` replays eight GPU runs, where it replayed seven.
 - **The third scheduled pass is a saved run**: `tests/fixtures/gpu/45018569314`, its `results-gpu` artifact unchanged, the four loads' per-request `.jsonl` files included, with an `expect` file, so `tests/gpu-judge.sh` replays seven GPU runs, where it replayed six.
 

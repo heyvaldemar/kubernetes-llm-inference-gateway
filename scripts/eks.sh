@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# eks.sh <preflight|sweep|unlock|reserve|card|gpu|check|tokens|diagnose|stop|residue|cost> - the
+# eks.sh <preflight|sweep|unlock|reserve|card|gpu|check|kv|tokens|diagnose|stop|residue|cost> - the
 # parts of the GPU run (ADR 5) that are not Terraform and not the comparison.
 # .github/workflows/gpu.yml calls them; each reads the environment it sets:
 # AWS_REGION, TF_STATE_BUCKET, CLUSTER (the run's cluster name), RUN_ID.
@@ -23,6 +23,8 @@
 #   check      after scripts/up.sh: four model servers, all on the GPU node,
 #              all on the same GPU, the one the reserved type carries, each
 #              serving the pinned model with weights that matched their digests
+#   kv         after check: each model server's KV cache in tokens, its block
+#              size and blocks, and the vLLM image it runs, for the results
 #   tokens     what each route's output tokens cost, from the e2e's results
 #              and the prices preflight read, on the card check measured
 #   diagnose   what the cluster looked like, when a step failed
@@ -407,6 +409,50 @@ PY
     [ "$fail" -eq 0 ] || exit 1
     ;;
 
+  kv)
+    # What each replica got for its KV cache, as vLLM sized it at start-up
+    # (ADR 5, 2026-12-13): the tokens and the concurrency its log names, the
+    # block size and the blocks its cache_config_info metric names, and the
+    # image it runs. gpu.yml runs it with continue-on-error: vLLM may word
+    # its log differently, and that must not fail the comparison.
+    : "${RESULTS:?}"
+    mkdir -p "$RESULTS"
+    rows=""
+    for pod in $(kubectl get pods -l app=model-server -o jsonpath='{.items[*].metadata.name}'); do
+      image="$(kubectl get pod "$pod" -o jsonpath='{.spec.containers[?(@.name=="vllm")].image}')"
+      line="$(kubectl logs "$pod" -c vllm | grep -m1 -o 'KV cache size: [0-9,]* tokens, Maximum concurrency for [0-9,]* tokens per request: [0-9.]*x' || true)"
+      info="$(kubectl get --raw "/api/v1/namespaces/default/pods/$pod:8000/proxy/metrics" | grep -m1 '^vllm:cache_config_info{' || true)"
+      rows="$rows$pod"$'\t'"$image"$'\t'"$line"$'\t'"$info"$'\n'
+    done
+    python3 -I - "$rows" "$RESULTS/kv-cache.json" <<'PY'
+import json, re, sys
+out, bad = [], 0
+num = lambda v, t: t(v) if v is not None and re.fullmatch(r"[0-9]+(\.[0-9]+)?", v) else None
+for row in sys.argv[1].splitlines():
+    if not row.strip():
+        continue
+    pod, image, line, info = (row.split("\t") + ["", "", ""])[:4]
+    m = re.search(r"KV cache size: ([0-9,]+) tokens, Maximum concurrency for [0-9,]+ tokens per request: ([0-9.]+)x", line)
+    labels = dict(re.findall(r'(\w+)="([^"]*)"', info))
+    r = {"pod": pod, "image": image,
+         "kv_cache_tokens": int(m.group(1).replace(",", "")) if m else None,
+         "max_concurrency": float(m.group(2)) if m else None,
+         "block_size": num(labels.get("block_size"), int),
+         "num_gpu_blocks": num(labels.get("num_gpu_blocks"), int),
+         "gpu_memory_utilization": num(labels.get("gpu_memory_utilization"), float)}
+    out.append(r)
+    if r["kv_cache_tokens"] is None:
+        print("NOTE: %s: no KV cache size in its log" % pod); bad = 1
+    else:
+        print("OK: %s on %s: a KV cache of %s tokens, %.2fx a full context, block size %s, %s blocks"
+              % (pod, image.split("@")[0], format(r["kv_cache_tokens"], ","), r["max_concurrency"], r["block_size"], r["num_gpu_blocks"]))
+if not out:
+    print("NOTE: no model server to read"); bad = 1
+json.dump({"replicas": out}, open(sys.argv[2], "w"))
+sys.exit(bad)
+PY
+    ;;
+
   tokens)
     : "${RESULTS:?}" "${PRICES:?}" "${GPU_TYPE:?}" "${NODE_TYPE:?}"
     python3 -I - "$RESULTS" "$PRICES" "$GPU_TYPE" "$NODE_TYPE" "$EKS_USD_PER_HOUR" <<'PY'
@@ -613,5 +659,5 @@ if total > cap:
 PY
     ;;
 
-  *) echo "usage: eks.sh <preflight|sweep|unlock|reserve|card|gpu|check|tokens|diagnose|stop|residue|cost>" >&2; exit 2 ;;
+  *) echo "usage: eks.sh <preflight|sweep|unlock|reserve|card|gpu|check|kv|tokens|diagnose|stop|residue|cost>" >&2; exit 2 ;;
 esac

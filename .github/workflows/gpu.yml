@@ -48,6 +48,12 @@ on:
         type: choice
         options: ["none", "random-picker"]
         default: "none"
+      vllm:
+        description: "candidate serves the model on images.lock's VLLM_CANDIDATE_IMAGE in place of the pin, for one comparison by hand (ADR 5, 2026-12-13); the schedule always runs the pin"
+        required: false
+        type: choice
+        options: ["pinned", "candidate"]
+        default: "pinned"
 
 permissions:
   contents: read
@@ -111,6 +117,14 @@ jobs:
         env:
           GPU_ALTERNATIVES: g6.2xlarge g4dn.xlarge
         run: ./scripts/eks.sh preflight | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Before anything is billed: the candidate's manifest is written and
+      # checked here, so a refusal costs nothing.
+      - name: The vLLM candidate, written and checked
+        if: inputs.vllm == 'candidate'
+        run: |
+          python3 -I scripts/vllm-candidate.py images.lock deploy/gpu/model-server.yaml "$RUNNER_TEMP/model-server.yaml" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "A run by hand on another vLLM than the pin: its numbers are not the weekly comparison's." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Spend or stop here
         id: spend
@@ -267,9 +281,14 @@ jobs:
           MODEL_SERVER_WORKLOAD: statefulset/model-server
           ROLLOUT_TIMEOUT: 1200s
           ROUTER_EXTRA_VALUES: ${{ inputs.plant == 'random-picker' && 'tests/gpu-plants/random-picker-values.yaml' || '' }}
+          VLLM: ${{ inputs.vllm || 'pinned' }}
         run: |
           if [ -n "$ROUTER_EXTRA_VALUES" ]; then
             echo "Planted: the router picks at random ($ROUTER_EXTRA_VALUES). The comparison must fail." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$VLLM" = candidate ]; then
+            python3 -I scripts/vllm-candidate.py images.lock deploy/gpu/model-server.yaml "$RUNNER_TEMP/model-server.yaml" | tee -a "$GITHUB_STEP_SUMMARY"
+            export MODEL_SERVERS="$RUNNER_TEMP/model-server.yaml"
           fi
           ./scripts/up.sh
 
@@ -278,6 +297,16 @@ jobs:
           RESULTS: ${{ runner.temp }}/results
           GPU_TYPE: ${{ steps.reserve.outputs.gpu_type }}
         run: ./scripts/eks.sh check | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # What each replica's KV cache holds, as vLLM sized it, and the image
+      # each runs (ADR 5, 2026-12-13): a vLLM candidate is read against the
+      # pin on it. It never fails the run; vLLM may word its log differently.
+      - name: Each replica's KV cache, in tokens
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          RESULTS: ${{ runner.temp }}/results
+        run: ./scripts/eks.sh kv | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The checks tests/e2e.sh makes on kind, its time check at the 90th
       # percentile (ADR 5, 2026-11-01): on one GPU four replicas share, the

@@ -22,7 +22,7 @@ It is a reference, not a product, and nothing says otherwise: no wording about p
 - `scripts/up.sh` restarts the EPP after every `helm upgrade`: the chart puts no checksum of the plugins' ConfigMap on the pod, and without the restart a test of a changed config measures the previous one. The plant for "no prefix-cache affinity" went unnoticed until that line. Keep it.
 - The simulator's flags in `deploy/model-server.yaml` (prefill overhead, prefill per token, inter-token latency, cache size) are what the kind numbers measure. The README's "What these numbers are about" quotes them; change both in one commit.
 - `tests/e2e.sh` prints `OK`, `FAIL` and `MEASURED` lines, and with `E2E_RESULTS` set writes them as the checks and measurements `scripts/status.py` reads. The text before `: ` in a `MEASURED` line names its badge file on the `status` branch (`badge-router-ttft-after-the-first-turn.json`, `badge-prefix-cache-hits.json`), so renaming one breaks a README badge unless the README changes with it. A measured line is `label: value (detail)`, short, with units, and never `X · label: value`: heyvaldemar.com folds that shape into a per-model table.
-- Before pushing, run what needs no cluster: `shellcheck scripts/*.sh tests/*.sh`, `./tests/gpu-card.sh`, `./tests/gpu-judge.sh`, `./tests/interrupt-after.sh` (bash 5), each with its plants (`PLANTS=tests/gpu-judge-plants.tsv python3 -I tests/plant-violations.py -- bash tests/gpu-judge.sh`), and, with Terraform 1.16.5, `terraform -chdir=eks init -backend=false -input=false -lockfile=readonly` then `terraform -chdir=eks test`.
+- Before pushing, run what needs no cluster: `shellcheck scripts/*.sh tests/*.sh`, `./tests/gpu-card.sh`, `./tests/gpu-judge.sh`, `./tests/vllm-candidate.sh`, `./tests/interrupt-after.sh` (bash 5), each with its plants (`PLANTS=tests/gpu-judge-plants.tsv python3 -I tests/plant-violations.py -- bash tests/gpu-judge.sh`), and, with Terraform 1.16.5, `terraform -chdir=eks init -backend=false -input=false -lockfile=readonly` then `terraform -chdir=eks test`.
 
 ## A check is trusted only after it has failed
 
@@ -34,6 +34,7 @@ A new or changed check ships with the break it exists for, as a row in its plant
 | `tests/failure-plants.tsv` | `tests/failure-modes.sh` | failure-modes `release` job, the same events |
 | `tests/gpu-card-plants.tsv` | `tests/gpu-card.sh` | lint job, every run |
 | `tests/gpu-judge-plants.tsv` | `tests/gpu-judge.sh` | lint job, every run |
+| `tests/vllm-candidate-plants.tsv` | `tests/vllm-candidate.sh` | lint job, every run |
 | `tests/interrupt-after-plants.tsv` | `tests/interrupt-after.sh` | lint job, every run |
 | `eks/tests/plants.tsv` | `terraform -chdir=eks test` | Terraform job, every run |
 
@@ -60,7 +61,7 @@ The README, the decision records, the CHANGELOG and the release notes carry numb
 
 ## Pins
 
-- **`images.lock`**: every image by digest (the simulator, the EPP v1.0.0, the EPP v1.1.0 for the health filter, Envoy, vLLM, NVIDIA's device plugin, the Python the load Jobs run), the router chart and its version, the Gateway API Inference Extension version, and kind and helm by version and sha256 (linux amd64).
+- **`images.lock`**: every image by digest (the simulator, the EPP v1.0.0, the EPP v1.1.0 for the health filter, Envoy, vLLM, a vLLM candidate that only a run by hand serves (`VLLM_CANDIDATE_IMAGE`, ADR 5, 2026-12-13), NVIDIA's device plugin, the Python the load Jobs run), the router chart and its version, the Gateway API Inference Extension version, and kind and helm by version and sha256 (linux amd64).
 - **Copies of those digests**: `cluster/kind.yaml` (the kind node), `deploy/model-server.yaml`, `deploy/router-values.yaml` (Envoy and the EPP), `deploy/router-health-filter.yaml`, `deploy/sick-replica.yaml`, `deploy/gpu/model-server.yaml`, `deploy/gpu/device-plugin.yaml`, and the Envoy and kind node rows of `tests/plants.tsv`. Move every copy in one commit. The kind run catches a copy that differs from `images.lock` for any pod it runs; the GPU manifests' copies are exercised only by a GPU run.
 - **The InferencePool CRD**: `scripts/up.sh` applies the Gateway API Inference Extension's `v1-manifests.yaml` from its release URL at `GAIE_VERSION`, by version, with no checksum.
 - **The kind node**: by digest in `cluster/kind.yaml`, kind v0.33.0's default node for Kubernetes v1.37.0, with the same value as `KIND_NODE_IMAGE` in `images.lock`; `scripts/up.sh` refuses a `cluster/kind.yaml` that names another. The images kind's own pods run are inside it and listed in `images.lock` as those pods name them, by tag. A kind bump moves the binary's version and sha256, the node image in both files, and that list, in one commit; the e2e run lists any image the new node brings that `images.lock` does not name.
@@ -88,6 +89,8 @@ The GPU run cannot be proved on a branch: its jobs run only on main. A change to
 ## The GPU run costs money
 
 `gpu.yml` bills the AWS validation account that aws-eks-reference-platform set up, through GitHub's OIDC token and the `aws-validation` environment; no credential is stored here. It runs only on Sunday's schedule while the repository variable `AWS_VALIDATION_ENABLED` is true, or when the maintainer dispatches it on main with `SPEND`. The maintainer approved it weekly on 2026-10-28, about $20 a month together with the flagship's AKS leg. The account's GPU quota is shared with the flagship's Thursday run; aws-eks-reference-platform runs on Wednesday.
+
+A run by hand may serve the model on `VLLM_CANDIDATE_IMAGE` (the `vllm` input, `candidate`): the vllm container only, the weights still fetched by the pin, `scripts/vllm-candidate.py`. Its numbers name the vLLM they ran on and are never the weekly comparison's. Every run writes each replica's KV cache in tokens to `kv-cache.json` (`scripts/eks.sh kv`), a step that cannot fail the run.
 
 An agent does not start it, with `SPEND` or without (the free preflight still assumes the creation role in the account), does not change the repository's variables or environments, and does not run `scripts/eks.sh`, `terraform apply` or the AWS CLI against the account from anywhere. If a run left something behind, the next run's sweep and residue check are the cleanup; tell the maintainer, do not clean by hand.
 

@@ -63,6 +63,14 @@ jobs:
           ./tests/gpu-judge.sh
           PLANTS=tests/gpu-judge-plants.tsv python3 -I -u tests/plant-violations.py -- bash tests/gpu-judge.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The GPU run's vllm input (ADR 5, 2026-12-13): the candidate goes into
+      # the vllm container and nowhere else, and a candidate that is the pin
+      # is refused. Shown its breaks here, before a run by hand spends on it.
+      - name: The GPU run's vLLM candidate, and the breaks it exists for
+        run: |
+          ./tests/vllm-candidate.sh
+          PLANTS=tests/vllm-candidate-plants.tsv python3 -I -u tests/plant-violations.py -- bash tests/vllm-candidate.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
       # The GPU run's apply gets SIGINT at its limit and SIGKILL only after
       # its grace (ADR 5), from scripts/interrupt-after.py, not from the
       # runner's timeout, which on ubuntu-26.04 kills right after the SIGINT. Its breaks
