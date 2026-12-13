@@ -205,6 +205,23 @@ Decision: the pin stays at v0.32.0, and the schedule keeps running it. v0.34.0's
 
 The same day the maintainer moved who starts such a run: a run by hand with `SPEND` is dispatched by the agent that coordinates his portfolio, on his approval, within `max_usd` and the account's budgets, where before only he started one. No agent changes the repository's variables or environments or reaches the account by CLI. The candidate's run, [49160635509](https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/49160635509), started at 20:36 UTC, after the scheduled run of that Sunday had passed, is the first.
 
+## 2026-12-13: the candidate's run, on an L4
+
+The run on vLLM v0.34.0, [49160635509](https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/49160635509), found an L4 in the first round, in us-east-1d after none in us-east-1a, 1b and 1c: **NVIDIA L4 (g6.xlarge)**, so it is read beside the pin's working runs on the L4, not beside 49144412100 on the A10G. Every replica ran `docker.io/vllm/vllm-openai:v0.34.0-x86_64-zstd`, the weights fetched by the pin, and it passed every check:
+
+| Round | 90th percentile after the first turn, round-robin and router | Median after the first turn | Hits, round-robin and router |
+|---|---|---|---|
+| 1 | 617 and 244 ms, 0.40 | 345 and 224 ms, 0.65 | 42% and 79% |
+| 2 | 606 and 240 ms, 0.40 | 294 and 214 ms, 0.73 | 45% and 79% |
+
+Each replica's KV cache held 28,672 tokens, 448 blocks of 64, 3.50 times the 8,192-token context, at `--gpu-memory-utilization=0.2`; the four held 17,112 of the card's 23,034 MiB, on driver 580.196.11. A million output tokens cost $1.04 through the router against $1.27 through round-robin on the g6.xlarge alone, $1.30 against $1.59 with the CPU node and the control plane. The run cost about $0.81, $0.67 of it the reservation for 0.84 h, and its residue check found nothing of it and nothing of any earlier run.
+
+The pin on the same card, in its three working runs (41298441298 and 41322927420 on 2026-11-01, 42472122098 on 2026-11-08): the router's 90th percentile after the first turn 220 to 232 ms, its median 194 to 213 ms, its hits 81% in every round; on 2026-11-08 a million output tokens cost $1.02 against $1.29, and the four held 17,032 MiB on driver 580.178.04. On v0.34.0 the router's 90th percentile sat above every working round of the pin and its hits two points under, while its ratio to round-robin, 0.40 and 0.40, stayed beside the pin's 0.37 to 0.45 and the price per token moved by two cents. A hit is counted in whole blocks, and a block of 64 leaves more of each prompt's tail uncached than a block of 16; the release notes also name a slower step as the extensible cache's trade-off. One run cannot tell those two apart, nor either from five weeks and a new driver. The pin's own KV cache was never recorded: `kv-cache.json` begins with this run, so the scheduled runs give it from 2026-12-20, on whichever card they find.
+
+Start-up is where v0.34.0 cost most: the Up step took 17 minutes against 12 on 2026-11-08, the four replicas starting one at a time. The apply took 16 minutes against 13, which the vLLM version has no part in, and the two together left the up job at 37 of its 45 minutes against 28.
+
+Decision: the pin stays at v0.32.0. v0.34.0 gave the router nothing here and took two points of its hits and five minutes of start-up. 49160635509 is saved under `tests/fixtures/gpu/` with its per-request lines and its KV cache, so `tests/gpu-judge.sh` replays nine runs. The candidate stays in `images.lock` until it is read again or replaced; a run with `--block-size 16` would separate the block size from the cache's sizing, and is not planned.
+
 ## How to explain this to a customer
 
 The router's claim is that sending a conversation back to the server that already holds it costs less than spreading conversations evenly. On a laptop that is a ratio from a simulator. Here the same test is scheduled on a real GPU with a real model each week, when AWS has one to give, and each answer has a price: what a million generated tokens cost on each route, at AWS's on-demand price, on a GPU four servers share, as a small deployment would share one.
