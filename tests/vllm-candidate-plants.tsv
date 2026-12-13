@@ -1,0 +1,5 @@
+# file	old	new	what tests/vllm-candidate.sh must notice
+"scripts/vllm-candidate.py"	"i = seen[\"vllm\"]"	"i = seen[\"weights\"]"	"the candidate goes into the weights container, and the server stays on the pin"
+"scripts/vllm-candidate.py"	"lines[i] = lines[i].replace(pinned, candidate)"	"lines = [line.replace(pinned, candidate) for line in lines]"	"fetch.py moves to the candidate with the server"
+"scripts/vllm-candidate.py"	"if candidate.split(\"@\")[0] == pinned.split(\"@\")[0] or candidate.split(\"@\")[1] == pinned.split(\"@\")[1]:"	"if False:"	"a candidate that is the pin, measured under the candidate's name"
+"scripts/vllm-candidate.py"	"if set(seen) != {\"weights\", \"vllm\"}:"	"if not {\"weights\", \"vllm\"} <= set(seen):"	"a third container left on the pin"
