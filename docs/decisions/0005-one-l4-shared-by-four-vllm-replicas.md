@@ -222,6 +222,23 @@ Start-up is where v0.34.0 cost most: the Up step took 17 minutes against 12 on 2
 
 Decision: the pin stays at v0.32.0. v0.34.0 gave the router nothing here and took two points of its hits and five minutes of start-up. 49160635509 is saved under `tests/fixtures/gpu/` with its per-request lines and its KV cache, so `tests/gpu-judge.sh` replays nine runs. The candidate stays in `images.lock` until it is read again or replaced; a run with `--block-size 16` would separate the block size from the cache's sizing, and is not planned.
 
+## 2026-12-20: the eighth scheduled run passed, and "weekly" holds again
+
+The eighth scheduled run, [50608308983](https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/50608308983), started at 09:35 UTC, its cron time 03:23. In the first round it found no g6.xlarge in us-east-1a, 1b, 1c, 1d or 1f, and reserved a g5.xlarge in us-east-1f, after none in 1a, 1b, 1c and 1d: **NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone**. The four replicas held 17,495 of its 23,028 MiB, on driver 580.196.11. It passed every check:
+
+| Round | 90th percentile after the first turn, round-robin and router | Median after the first turn | Hits, round-robin and router |
+|---|---|---|---|
+| 1 | 703 and 156 ms, 0.22 | 327 and 142 ms, 0.44 | 41% and 81% |
+| 2 | 671 and 150 ms, 0.22 | 309 and 130 ms, 0.42 | 41% and 81% |
+
+A million output tokens cost $0.82 through the router against $1.26 through round-robin on the g5.xlarge alone, $0.99 against $1.51 with the CPU node and the control plane. The run cost about $0.86, $0.75 of it the reservation for 0.74 h, and 18 reservations EC2 took and could not fill cost nothing. The residue check found nothing of it and nothing of any earlier run; the tagging API still listed 26 resources that the direct checks found gone. The apply took 14 minutes under `scripts/interrupt-after.py 30m 3m`. Each load's `.jsonl` holds 192 lines, 32 sessions of six turns, every one answered with status 200; the counters give back the summaries' hits and tokens exactly, and the lines their percentiles within 0.1 ms.
+
+It is the first run on the pin to record its KV cache (`kv-cache.json`, 2026-12-13): each replica held 30,176 tokens, 1,886 blocks of 16, 3.68 times the 8,192-token context, at `--gpu-memory-utilization=0.2`. The candidate's 28,672 tokens in blocks of 64 were measured on an L4, so the two stay in separate rows.
+
+No zone had an L4 when a scheduled run asked, on any Sunday from 2026-11-15 to 2026-12-20, though the run by hand on the evening of 2026-12-13 found one in us-east-1d. In the A10G's four scheduled passes the router's median sat at 0.42 to 0.56 of round-robin's and its 90th percentile at 0.22 to 0.31.
+
+Decision: "weekly" holds again. Two scheduled runs in a row have passed, 49144412100 on 2026-12-13 and 50608308983 on 2026-12-20, both on an NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone, and the claim names both. 50608308983 is saved under `tests/fixtures/gpu/` with its per-request lines and its KV cache, so `tests/gpu-judge.sh` replays ten runs.
+
 ## How to explain this to a customer
 
 The router's claim is that sending a conversation back to the server that already holds it costs less than spreading conversations evenly. On a laptop that is a ratio from a simulator. Here the same test is scheduled on a real GPU with a real model each week, when AWS has one to give, and each answer has a price: what a million generated tokens cost on each route, at AWS's on-demand price, on a GPU four servers share, as a small deployment would share one.
