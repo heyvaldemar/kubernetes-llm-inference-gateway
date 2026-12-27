@@ -1,0 +1,35 @@
+{
+ "card": "NVIDIA L4 (g6.xlarge)",
+ "gpu_usd_per_hour": 0.8048,
+ "cluster_usd_per_hour": 1.0056,
+ "routes": {
+  "roundrobin": {
+   "runs": 2,
+   "requests": 384,
+   "output_tokens": 9211,
+   "prompt_tokens": 447027,
+   "wall_s": 51.64,
+   "output_tokens_per_s": 178.4,
+   "usd_per_million_output_tokens_gpu": 1.253,
+   "usd_per_million_output_tokens_cluster": 1.566,
+   "cache_hit_rate": [
+    0.425,
+    0.432
+   ]
+  },
+  "router": {
+   "runs": 2,
+   "requests": 384,
+   "output_tokens": 9143,
+   "prompt_tokens": 444454,
+   "wall_s": 41.67,
+   "output_tokens_per_s": 219.4,
+   "usd_per_million_output_tokens_gpu": 1.019,
+   "usd_per_million_output_tokens_cluster": 1.273,
+   "cache_hit_rate": [
+    0.811,
+    0.812
+   ]
+  }
+ }
+}

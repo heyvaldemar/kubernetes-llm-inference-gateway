@@ -239,6 +239,23 @@ No zone had an L4 when a scheduled run asked, on any Sunday from 2026-11-15 to 2
 
 Decision: "weekly" holds again. Two scheduled runs in a row have passed, 49144412100 on 2026-12-13 and 50608308983 on 2026-12-20, both on an NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone, and the claim names both. 50608308983 is saved under `tests/fixtures/gpu/` with its per-request lines and its KV cache, so `tests/gpu-judge.sh` replays ten runs.
 
+## 2026-12-27: the ninth scheduled run passed, on an L4
+
+The ninth scheduled run, [52095372213](https://github.com/heyvaldemar/kubernetes-llm-inference-gateway/actions/runs/52095372213), started at 10:31 UTC, its cron time 03:23. In the first round it found no g6.xlarge in us-east-1a and 1b and reserved one in us-east-1c: **NVIDIA L4 (g6.xlarge)**, the first L4 a scheduled run has found since 42472122098 on 2026-11-08. The four replicas held 17,032 of its 23,034 MiB, on driver 580.196.11. It passed every check:
+
+| Round | 90th percentile after the first turn, round-robin and router | Median after the first turn | Hits, round-robin and router |
+|---|---|---|---|
+| 1 | 433 and 229 ms, 0.53 | 237 and 211 ms, 0.89 | 42% and 81% |
+| 2 | 543 and 232 ms, 0.43 | 257 and 210 ms, 0.82 | 43% and 81% |
+
+A million output tokens cost $1.02 through the router against $1.25 through round-robin on the g6.xlarge alone, $1.27 against $1.57 with the CPU node and the control plane. The run cost about $0.69, $0.58 of it the reservation for 0.72 h, and 4 reservations EC2 took and could not fill cost nothing. The residue check found nothing of it and nothing of any earlier run; the tagging API still listed 10 resources that the direct checks found gone. The apply took 12 minutes under `scripts/interrupt-after.py 30m 3m`, and the Up step 12. Each load's `.jsonl` holds 192 lines, 32 sessions of six turns, every one answered with status 200; the counters give back the summaries' hits and tokens exactly, and the lines their percentiles within 0.1 ms.
+
+The router's numbers did not move. Its 90th percentile, 229 and 232 ms, sat inside the 220 to 232 of the pin's three working runs on the L4 in November (41298441298, 41322927420, 42472122098), its median, 211 and 210, inside their 194 to 213, and its hits were 81% as in every round of theirs. Round-robin's moved, most in the first round: its 90th percentile there, 433 ms, is the lowest an L4 has given (514 to 618 in the pin's working runs, 606 and 617 on the candidate), against 543 in the second, and its medians, 237 and 257 ms, sat under every earlier round on the L4 (276 to 344 on the pin). Its hits, 42% and 43%, were inside the pin's 39% to 45%. So the first round's 0.53 is the highest ratio a working router has measured, and 0.6 now sits 0.07 above the slowest working round, where on 2026-11-01 it sat 0.15 above. One run cannot say why round-robin ran faster that Sunday. The threshold stays at 0.6: it stands between working routers and one that picks at random (0.99), and what came nearer to it here is round-robin, not the router.
+
+Each replica's KV cache held 28,688 tokens, 1,793 blocks of 16, 3.50 times the 8,192-token context, at `--gpu-memory-utilization=0.2`: the pin's first record on the L4. On the same card the candidate, 49160635509, held 28,672 tokens in blocks of 64, 16 fewer, so the two points of hits it gave up were not lost to a smaller cache. The pin ran on the candidate's driver, 580.196.11, two weeks after it, where its run of 2026-11-08 had 580.178.04, and its router's tail stayed inside November's range, which the candidate's 240 and 244 ms sat above. One run each, but the new driver and the weeks no longer account for that. The pin's 30,176 tokens on the A10G (50608308983) stay in their own row.
+
+Decision: "weekly" holds. Three scheduled runs in a row have passed; the two behind the claim are now 50608308983 on 2026-12-20, on an NVIDIA A10G (g5.xlarge), fallback: no L4 in any zone, and 52095372213 on 2026-12-27, on an NVIDIA L4 (g6.xlarge), and the claim names both with their cards. 52095372213 is saved under `tests/fixtures/gpu/` with its per-request lines and its KV cache, so `tests/gpu-judge.sh` replays eleven runs. `AGENTS.md` and `gpu.yml` now give the highest working ratio as 0.53.
+
 ## How to explain this to a customer
 
 The router's claim is that sending a conversation back to the server that already holds it costs less than spreading conversations evenly. On a laptop that is a ratio from a simulator. Here the same test is scheduled on a real GPU with a real model each week, when AWS has one to give, and each answer has a price: what a million generated tokens cost on each route, at AWS's on-demand price, on a GPU four servers share, as a small deployment would share one.

@@ -311,10 +311,11 @@ jobs:
       # The checks tests/e2e.sh makes on kind, its time check at the 90th
       # percentile (ADR 5, 2026-11-01): on one GPU four replicas share, the
       # median moves with the card more than with the routing; the tail is
-      # where a miss lands. Working routers measured 0.21 to 0.45 there, a
-      # router picking at random 0.99. tests/gpu-judge.sh replays those runs
-      # against these two values on every push to main, every pull request to
-      # main, and every day (e2e.yml's lint job). The hit-rate check is kind's.
+      # where a miss lands. Working routers have measured at most 0.53 there
+      # (an L4, 2026-12-27), a router picking at random 0.99.
+      # tests/gpu-judge.sh replays those runs against these two values on
+      # every push to main, every pull request to main, and every day
+      # (e2e.yml's lint job). The hit-rate check is kind's.
       - name: The comparison
         env:
           RESULTS: ${{ runner.temp }}/results
